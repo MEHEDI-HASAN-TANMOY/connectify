@@ -14,7 +14,15 @@ const client = new MongoClient(mongoUri);
 export const db = client.db("connectify");
 
 export const auth = betterAuth({
+  baseURL: "http://localhost:3000",
+
+  trustedOrigins: [
+    "http://localhost:3000",
+    "https://ripening-magnify-crunching.ngrok-free.dev",
+  ],
+
   database: mongodbAdapter(db),
+
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,

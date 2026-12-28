@@ -31,7 +31,7 @@ export default function Home() {
   return (
     <main className="grid min-h-dvh place-items-center p-6">
       <form onSubmit={submit} className="w-full max-w-sm space-y-3">
-        <h1 className="text-3xl font-bold text-teal-600">        npm run dev</h1>
+        <h1 className="text-3xl font-bold text-teal-600">        Login</h1>
         {signup && <input name="name" required maxLength={40} placeholder="Name" className={field} />}
         <input name="email" type="email" required placeholder="Email" className={field} />
         <input name="password" type="password" required minLength={8} placeholder="Password" className={field} />
