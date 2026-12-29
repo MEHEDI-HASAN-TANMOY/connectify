@@ -229,9 +229,8 @@ export default function Chat({
 
       {/* Sidebar */}
       <aside
-        className={`${
-          peer ? "hidden md:flex" : "flex"
-        } w-full flex-col border-r border-slate-200 md:w-80 dark:border-slate-800`}
+        className={`${peer ? "hidden md:flex" : "flex"
+          } w-full flex-col border-r border-slate-200 md:w-80 dark:border-slate-800`}
       >
 
         {/* Profile Header */}
@@ -282,11 +281,10 @@ export default function Chat({
                     <li key={u.id}>
                       <button
                         onClick={() => open(u)}
-                        className={`flex w-full items-center justify-between rounded-lg p-3 text-left transition ${
-                          peer?.id === u.id
+                        className={`flex w-full items-center justify-between rounded-lg p-3 text-left transition ${peer?.id === u.id
                             ? "bg-teal-600/15"
                             : "hover:bg-slate-100 dark:hover:bg-slate-800"
-                        }`}
+                          }`}
                       >
                         <span>
                           <span className="block font-medium">
@@ -363,9 +361,8 @@ export default function Chat({
 
       {/* Chat Section */}
       <section
-        className={`${
-          peer ? "flex" : "hidden md:flex"
-        } min-w-0 flex-1 flex-col`}
+        className={`${peer ? "flex" : "hidden md:flex"
+          } min-w-0 flex-1 flex-col`}
       >
 
         {/* Error Message */}
@@ -417,11 +414,10 @@ export default function Chat({
               {shown.map((m) => (
                 <div
                   key={m.id}
-                  className={`w-fit max-w-[80%] whitespace-pre-wrap wrap-break-word rounded-2xl px-4 py-2 ${
-                    m.from === me.id
+                  className={`w-fit max-w-[80%] whitespace-pre-wrap wrap-break-word rounded-2xl px-4 py-2 ${m.from === me.id
                       ? "ml-auto bg-teal-600 text-white"
                       : "bg-slate-200 dark:bg-slate-800"
-                  }`}
+                    }`}
                 >
                   {m.text}
 
