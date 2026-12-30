@@ -36,9 +36,22 @@ export default function Chat({
   // Load message history
   const loadHistory = (pid: string) => {
     socket.current?.emit("history", pid, (list) => {
-      if (peerRef.current === pid) {
-        setMsgs(list);
-      }
+      if (peerRef.current !== pid) return;
+
+      setMsgs(list);
+
+      // Mark incoming history messages as delivered and seen
+      list.forEach((m) => {
+        if (m.to === me.id && m.from === pid) {
+          if (!m.deliveredAt) {
+            socket.current?.emit("delivered", m.id);
+          }
+
+          if (!m.seenAt) {
+            socket.current?.emit("seen", m.id);
+          }
+        }
+      });
     });
   };
 
@@ -90,15 +103,59 @@ export default function Chat({
         return [...old, m];
       });
 
-      if (m.from !== me.id && m.from !== peerRef.current) {
-        setUnread((u) => ({
-          ...u,
-          [m.from]: (u[m.from] ?? 0) + 1,
-        }));
+      // Incoming message reached this user's device
+      if (m.to === me.id) {
+        s.emit("delivered", m.id);
+
+        // If this conversation is currently open, mark it as seen
+        if (m.from === peerRef.current) {
+          s.emit("seen", m.id);
+
+          setUnread((u) => ({
+            ...u,
+            [m.from]: 0,
+          }));
+        } else {
+          setUnread((u) => ({
+            ...u,
+            [m.from]: (u[m.from] ?? 0) + 1,
+          }));
+        }
       }
 
       // Refresh recent chats after receiving a message
       loadRecentChats();
+    });
+
+    // Message delivered status
+    s.on("delivered", (messageId) => {
+      setMsgs((old) =>
+        old.map((m) =>
+          m.id === messageId
+            ? {
+                ...m,
+                deliveredAt: m.deliveredAt ?? new Date().toISOString(),
+              }
+            : m,
+        ),
+      );
+    });
+
+    // Message seen status
+    s.on("seen", (messageId) => {
+      const now = new Date().toISOString();
+
+      setMsgs((old) =>
+        old.map((m) =>
+          m.id === messageId
+            ? {
+                ...m,
+                deliveredAt: m.deliveredAt ?? now,
+                seenAt: m.seenAt ?? now,
+              }
+            : m,
+        ),
+      );
     });
 
     // Typing indicator
@@ -158,7 +215,7 @@ export default function Chat({
 
   // Filter messages for selected user
   const shown = msgs.filter(
-    (m) => m.from === peer?.id || m.to === peer?.id
+    (m) => m.from === peer?.id || m.to === peer?.id,
   );
 
   // Auto scroll
@@ -220,7 +277,7 @@ export default function Chat({
           // Refresh recent chats after sending a message
           loadRecentChats();
         }
-      }
+      },
     );
   }
 
@@ -229,8 +286,9 @@ export default function Chat({
 
       {/* Sidebar */}
       <aside
-        className={`${peer ? "hidden md:flex" : "flex"
-          } w-full flex-col border-r border-slate-200 md:w-80 dark:border-slate-800`}
+        className={`${
+          peer ? "hidden md:flex" : "flex"
+        } w-full flex-col border-r border-slate-200 md:w-80 dark:border-slate-800`}
       >
 
         {/* Profile Header */}
@@ -281,10 +339,11 @@ export default function Chat({
                     <li key={u.id}>
                       <button
                         onClick={() => open(u)}
-                        className={`flex w-full items-center justify-between rounded-lg p-3 text-left transition ${peer?.id === u.id
+                        className={`flex w-full items-center justify-between rounded-lg p-3 text-left transition ${
+                          peer?.id === u.id
                             ? "bg-teal-600/15"
                             : "hover:bg-slate-100 dark:hover:bg-slate-800"
-                          }`}
+                        }`}
                       >
                         <span>
                           <span className="block font-medium">
@@ -361,8 +420,9 @@ export default function Chat({
 
       {/* Chat Section */}
       <section
-        className={`${peer ? "flex" : "hidden md:flex"
-          } min-w-0 flex-1 flex-col`}
+        className={`${
+          peer ? "flex" : "hidden md:flex"
+        } min-w-0 flex-1 flex-col`}
       >
 
         {/* Error Message */}
@@ -378,7 +438,7 @@ export default function Chat({
         {!peer ? (
           <div className="m-auto text-center text-slate-500">
             <p className="text-lg font-medium">
-              Welcome to Connectify
+              Welcome to AddaGo
             </p>
 
             <p className="mt-2 text-sm">
@@ -411,24 +471,50 @@ export default function Chat({
 
             {/* Messages */}
             <div className="flex-1 space-y-2 overflow-y-auto p-4">
-              {shown.map((m) => (
-                <div
-                  key={m.id}
-                  className={`w-fit max-w-[80%] whitespace-pre-wrap wrap-break-word rounded-2xl px-4 py-2 ${m.from === me.id
-                      ? "ml-auto bg-teal-600 text-white"
-                      : "bg-slate-200 dark:bg-slate-800"
-                    }`}
-                >
-                  {m.text}
+              {shown.map((m) => {
+                const isMine = m.from === me.id;
 
-                  <small className="block text-right opacity-70">
-                    {new Date(m.at).toLocaleTimeString([], {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                  </small>
-                </div>
-              ))}
+                return (
+                  <div
+                    key={m.id}
+                    className={`w-fit max-w-[80%] whitespace-pre-wrap wrap-break-word rounded-2xl px-4 py-2 ${
+                      isMine
+                        ? "ml-auto bg-teal-600 text-white"
+                        : "bg-slate-200 dark:bg-slate-800"
+                    }`}
+                  >
+                    {m.text}
+
+                    <small className="mt-1 flex items-center justify-end gap-2 opacity-80">
+                      <span>
+                        {new Date(m.at).toLocaleTimeString([], {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </span>
+
+                      {isMine && (
+                        <span
+                          title={
+                            m.seenAt
+                              ? "Seen"
+                              : m.deliveredAt
+                                ? "Delivered"
+                                : "Sent"
+                          }
+                          className={
+                            m.seenAt
+                              ? "font-bold text-sky-300"
+                              : "font-semibold text-white"
+                          }
+                        >
+                          {m.deliveredAt ? "✓✓" : "✓"}
+                        </span>
+                      )}
+                    </small>
+                  </div>
+                );
+              })}
 
               <div ref={end} />
             </div>

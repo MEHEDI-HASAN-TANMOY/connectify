@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import "./globals.css";
 
-export const metadata = { title: "Connectify" };
+export const metadata = { title: "AddaGO" };
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
